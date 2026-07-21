@@ -1,0 +1,47 @@
+general:
+  device: "cuda"
+  sample_rate: 22050
+  process_sample_rate: 44100
+  channels: 1
+  bit_depth: 16
+
+isolator:
+  model_file: "Kim_Vocal_2.onnx"
+  model_file_dir: "models"
+  output_format: "WAV"
+  mdx_segment_size: 320
+  mdx_overlap: 0.25
+  mdx_batch_size: 1
+  mdx_hop_length: 1024
+  mdx_enable_denoise: false
+
+denoiser:
+  enabled: true
+  prop_decrease: 0.22
+  stationary: true
+  wet_mix: 0.5
+  highpass_hz: 70
+  presence_gain_db: -1.0
+  presence_hz: 5000
+  mud_cut_db: -0.8
+  mud_hz: 300
+  peak_db: -3.0
+
+enhancer:
+  enabled: true
+  model: "DeepFilterNet3"
+  atten_lim_db: 7.0
+  post_filter: false
+  wet_mix: 0.72
+  peak_db: -3.0
+
+vad:
+  min_speech_duration_ms: 1500
+  max_speech_duration_ms: 10000
+  speech_pad_ms: 150
+  threshold: 0.5
+
+whisper:
+  model_size: "medium"
+  compute_type: "float16"
+  language: null

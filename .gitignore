@@ -132,6 +132,13 @@ celerybeat.pid
 .venv
 env/
 venv/
+
+# CleanWave-ML runtime artifacts
+.tmp/
+output_dataset/
+input/
+models/
+test/
 ENV/
 env.bak/
 venv.bak/
