@@ -154,16 +154,15 @@ output_dataset/
 **`metadata.csv`** (delimiter `|`):
 
 ```text
-audio_file|text|normalized_text|duration
-wavs/sample_00001.wav|I'm like toxic. I'm the family dog!|I'm like toxic. I'm the family dog!|2.83
-wavs/sample_00002.wav|I can only say bark, grr...|I can only say bark, grr...|6.62
+audio_file|text|duration
+wavs/sample_00001.wav|Hello, how are you today?|2.41
+wavs/sample_00002.wav|The weather is perfect for a long walk.|3.18
 ```
 
 | Column | Meaning |
 |--------|---------|
 | `audio_file` | Relative path to the WAV |
 | `text` | Whisper transcript |
-| `normalized_text` | Normalized text (same as `text` for now, fully local) |
 | `duration` | Duration in seconds |
 
 Final WAVs: **mono, 16-bit, 22050 Hz** (see `general.sample_rate`).

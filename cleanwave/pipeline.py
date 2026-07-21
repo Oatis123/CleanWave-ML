@@ -48,7 +48,7 @@ class Pipeline:
             data = torchaudio.functional.resample(data, sr, target_sr)
         return data, target_sr
 
-    def _normalize_text(self, text: str) -> str:
+    def _clean_text(self, text: str) -> str:
         return " ".join(text.strip().split())
 
     def _unload_models(self) -> None:
@@ -87,7 +87,7 @@ class Pipeline:
             text = self.transcriber.transcribe(enh_path)
             if self.transcriber.is_hallucination(text, duration):
                 continue
-            text = self._normalize_text(text)
+            text = self._clean_text(text)
             if not text:
                 continue
             data_t = torch.from_numpy(data.astype("float32"))
@@ -98,7 +98,7 @@ class Pipeline:
             index[0] += 1
             out_name = f"sample_{idx:05d}.wav"
             sf.write(str(wavs_dir / out_name), data_t.squeeze(0).numpy(), out_sr)
-            meta_rows.append([f"wavs/{out_name}", text, text, f"{duration:.2f}"])
+            meta_rows.append([f"wavs/{out_name}", text, f"{duration:.2f}"])
 
     def run(self, input_path: Path) -> Path:
         input_path = Path(input_path)
@@ -120,7 +120,7 @@ class Pipeline:
             meta_path = self.output_dir / "metadata.csv"
             with meta_path.open("w", encoding="utf-8", newline="") as fh:
                 writer = csv.writer(fh, delimiter="|", quoting=csv.QUOTE_MINIMAL)
-                writer.writerow(["audio_file", "text", "normalized_text", "duration"])
+                writer.writerow(["audio_file", "text", "duration"])
                 writer.writerows(meta_rows)
         finally:
             self._unload_models()
