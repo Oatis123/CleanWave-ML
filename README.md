@@ -138,6 +138,36 @@ Uses `config.yaml`, input folder `test/`, output `output_dataset/`:
 python main.py
 ```
 
+### Gradio UI
+
+A local web interface (built with [Gradio](https://www.gradio.app/)) that wraps the same
+pipeline as the CLI — useful when you want to tweak settings and preview results without
+touching the terminal.
+
+```bash
+# install (gradio is pinned in requirements.txt)
+pip install -r requirements.txt
+
+# launch from the project root
+python app.py
+```
+
+It opens `http://127.0.0.1:7860` in your browser.
+
+**What the UI exposes (full CLI parity):**
+
+| Area | Controls |
+|------|----------|
+| Input / Output | `-i` text field + drag-and-drop upload, `-o` output dir, `--tmp` temp dir |
+| Config | Live `config.yaml` editor (YAML), plus **Load config.yaml** / **Save config.yaml** buttons (validated on save) |
+| Run | One **Run** button; processing runs in a background thread with a live log and progress bar (driven by a `gr.Timer` polling the thread) |
+| Results | `metadata.csv` shown as a table, a **Preview sample** dropdown to pick any generated WAV, and a built-in audio player to listen to it |
+
+Everything runs locally — the UI just drives `cleanwave.Pipeline`, so model downloads,
+VRAM handling, and outputs are identical to the CLI.
+
+> **Note:** a system **FFmpeg** on `PATH` is still required for video/audio conversion, the same as for the CLI.
+
 ---
 
 ## Output dataset
@@ -219,7 +249,9 @@ whisper:
 
 ```text
 CleanWave-ML/
+├── app.py                # Gradio UI launcher
 ├── cleanwave/
+│   ├── app.py            # Gradio UI definition
 │   ├── cli.py
 │   ├── config.py
 │   ├── pipeline.py
