@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
+import tempfile
+import uuid
 from pathlib import Path
 
 from .config import CleanWaveConfig
+from .modules.youtube import YouTubeError, download_youtube_audio, is_youtube_url
 from .pipeline import Pipeline
 
 
@@ -17,8 +21,11 @@ def build_parser() -> argparse.ArgumentParser:
         "-i",
         "--input",
         required=True,
-        type=Path,
-        help="Path to an audio file or directory with audio files",
+        type=str,
+        help=(
+            "Path to an audio/video file or directory, "
+            "or a YouTube / Shorts URL"
+        ),
     )
     parser.add_argument(
         "-o",
@@ -45,13 +52,38 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if not args.input.exists():
-        print(f"[CleanWave] Input not found: {args.input}", file=sys.stderr)
+    raw = (args.input or "").strip()
+    if not raw:
+        print("[CleanWave] Input is required", file=sys.stderr)
         return 1
 
-    config = CleanWaveConfig.from_file(args.config)
-    pipeline = Pipeline(config, output_dir=args.output, tmp_root=args.tmp)
-    pipeline.run(args.input)
+    input_path: Path
+    yt_session: Path | None = None
+    if is_youtube_url(raw):
+        yt_session = Path(tempfile.gettempdir()) / "cleanwave_youtube" / uuid.uuid4().hex
+        yt_session.mkdir(parents=True, exist_ok=True)
+        print("[CleanWave] YouTube URL detected — downloading audio…")
+        try:
+            input_path = download_youtube_audio(raw, yt_session)
+        except YouTubeError as exc:
+            shutil.rmtree(yt_session, ignore_errors=True)
+            print(f"[CleanWave] YouTube error: {exc}", file=sys.stderr)
+            return 1
+        print(f"[CleanWave] Downloaded: {input_path}")
+    else:
+        input_path = Path(raw)
+        if not input_path.exists():
+            print(f"[CleanWave] Input not found: {input_path}", file=sys.stderr)
+            return 1
+
+    try:
+        config = CleanWaveConfig.from_file(args.config)
+        pipeline = Pipeline(config, output_dir=args.output, tmp_root=args.tmp)
+        pipeline.run(input_path)
+    finally:
+        if yt_session is not None:
+            shutil.rmtree(yt_session, ignore_errors=True)
+            print(f"[YouTube] temp cleaned: {yt_session.name}")
     return 0
 
 

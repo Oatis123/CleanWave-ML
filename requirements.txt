@@ -92,4 +92,7 @@ typing-inspection==0.4.2
 typing_extensions==4.15.0
 urllib3==2.7.0
 win32_setctime==1.2.0
-gradio>=5.0.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+python-multipart>=0.0.9
+yt-dlp>=2024.1.0

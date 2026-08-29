@@ -29,6 +29,7 @@ Everything runs **locally** (CUDA when a GPU is available).
 ## Features
 
 - **Video & audio** — FFmpeg extracts audio from `.mp4`, `.mkv`, `.webm`, and more
+- **YouTube / Shorts** — paste a watch or Shorts URL; `yt-dlp` pulls best audio (long videos + Shorts)
 - **Vocal isolation** — MDX-Net (`Kim_Vocal_2`) via `audio-separator`
 - **Soft denoise + EQ** — light spectral denoise without killing highs or adding “box” tone
 - **Neural enhance** — **DeepFilterNet3** on every segment (gentle timbre-preserving defaults)
@@ -43,9 +44,9 @@ Everything runs **locally** (CUDA when a GPU is available).
 ## Pipeline
 
 ```text
-  input (file / folder)
+  input (file / folder / YouTube URL)
            │
-           ▼
+           ▼  (YouTube → yt-dlp best audio)
    ┌───────────────┐
    │  Converter    │  FFmpeg / pydub → WAV, mono, loudnorm
    └───────┬───────┘
@@ -89,6 +90,7 @@ Everything runs **locally** (CUDA when a GPU is available).
 
 - Audio: `.wav` `.mp3` `.flac` `.m4a` `.ogg`
 - Video: `.mp4` `.mkv` `.avi` `.mov` `.webm` `.m4v` `.flv`
+- YouTube: full videos and Shorts (`youtube.com/watch`, `/shorts/`, `youtu.be`) via `yt-dlp`
 
 Place the isolation model under `models/` (default `Kim_Vocal_2.onnx`). That folder is **gitignored** — large weights are not committed. DeepFilterNet3 and Whisper download on first use.
 
@@ -121,11 +123,15 @@ pip install -r requirements.txt
 
 ```bash
 python -m cleanwave.cli -i path/to/audio_or_folder -o output_dataset -c config.yaml
+
+# YouTube (long-form or Shorts) — downloads best audio, then runs the pipeline
+python -m cleanwave.cli -i "https://www.youtube.com/watch?v=VIDEO_ID" -o output_dataset
+python -m cleanwave.cli -i "https://www.youtube.com/shorts/VIDEO_ID" -o output_dataset
 ```
 
 | Flag | Description | Default |
 |------|-------------|---------|
-| `-i` / `--input` | File or directory | *required* |
+| `-i` / `--input` | File, directory, or YouTube / Shorts URL | *required* |
 | `-o` / `--output` | Dataset output path | `output_dataset` |
 | `-c` / `--config` | YAML config | `config.yaml` |
 | `--tmp` | Temp directory | `<parent>/.tmp` |
@@ -138,30 +144,29 @@ Uses `config.yaml`, input folder `test/`, output `output_dataset/`:
 python main.py
 ```
 
-### Gradio UI
+### Web UI
 
-A local web interface (built with [Gradio](https://www.gradio.app/)) that wraps the same
+A local monochrome web interface (FastAPI + static frontend) that wraps the same
 pipeline as the CLI — useful when you want to tweak settings and preview results without
 touching the terminal.
 
 ```bash
-# install (gradio is pinned in requirements.txt)
 pip install -r requirements.txt
 
 # launch from the project root
 python app.py
 ```
 
-It opens `http://127.0.0.1:7860` in your browser.
+Open `http://127.0.0.1:7860` in your browser.
 
 **What the UI exposes (full CLI parity):**
 
 | Area | Controls |
 |------|----------|
-| Input / Output | `-i` text field + drag-and-drop upload, `-o` output dir, `--tmp` temp dir |
-| Config | Live `config.yaml` editor (YAML), plus **Load config.yaml** / **Save config.yaml** buttons (validated on save) |
-| Run | One **Run** button; processing runs in a background thread with a live log and progress bar (driven by a `gr.Timer` polling the thread) |
-| Results | `metadata.csv` shown as a table, a **Preview sample** dropdown to pick any generated WAV, and a built-in audio player to listen to it |
+| Input / Output | `-i` text field + drag-and-drop upload, **YouTube / Shorts** URL + **Fetch audio**, `-o` output dir, `--tmp` temp dir |
+| Config | Live `config.yaml` editor (YAML), plus **Load** / **Save** (validated on save) |
+| Run | One **Run pipeline** button; processing runs in a background thread with a live log and progress bar (YouTube URLs download first, then slice) |
+| Results | `metadata.csv` table, sample dropdown + built-in audio player |
 
 Everything runs locally — the UI just drives `cleanwave.Pipeline`, so model downloads,
 VRAM handling, and outputs are identical to the CLI.
@@ -188,6 +193,8 @@ audio_file|text|duration
 wavs/sample_00001.wav|Hello, how are you today?|2.41
 wavs/sample_00002.wav|The weather is perfect for a long walk.|3.18
 ```
+
+**Append mode:** each run **adds** new `sample_NNNNN.wav` files and rows to the same `-o` folder. Numbering continues after the highest existing index (from `wavs/` + `metadata.csv`), so a second source never overwrites the first. To start clean, point `-o` at a new directory or delete the old dataset folder.
 
 | Column | Meaning |
 |--------|---------|
@@ -249,9 +256,10 @@ whisper:
 
 ```text
 CleanWave-ML/
-├── app.py                # Gradio UI launcher
+├── app.py                # Web UI launcher
 ├── cleanwave/
-│   ├── app.py            # Gradio UI definition
+│   ├── app.py            # FastAPI app + pipeline wiring
+│   ├── static/           # Monochrome frontend (HTML/CSS/JS)
 │   ├── cli.py
 │   ├── config.py
 │   ├── pipeline.py

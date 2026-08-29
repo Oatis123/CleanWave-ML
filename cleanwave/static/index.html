@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CleanWave-ML</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=4" />
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <h1>CleanWave-ML</h1>
+          <p class="tagline">Local voice dataset pipeline</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="pill" id="status-pill" data-state="idle">idle</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Left: inputs + config -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Input</h2>
+          <span class="panel-hint">path · upload · YouTube</span>
+        </div>
+
+        <label class="field">
+          <span class="label">Input path (-i)</span>
+          <input type="text" id="input-path" placeholder="S:\audio\raw · file.wav · or paste a YouTube URL" autocomplete="off" />
+        </label>
+
+        <div class="youtube-row">
+          <label class="field grow">
+            <span class="label">YouTube / Shorts</span>
+            <input type="url" id="youtube-url" placeholder="https://youtube.com/watch?v=… or /shorts/…" autocomplete="off" />
+          </label>
+          <div class="youtube-actions">
+            <button type="button" class="btn btn-ghost" id="btn-youtube">Fetch audio</button>
+          </div>
+        </div>
+        <p class="youtube-info" id="youtube-info">Long videos and Shorts · pipeline is locked while downloading · temp file removed after processing.</p>
+
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="file-input" multiple accept="audio/*,video/*,.wav,.mp3,.flac,.m4a,.ogg,.mp4,.mkv,.avi,.mov,.webm,.m4v,.flv" />
+          <div class="upload-inner">
+            <span class="upload-icon">↑</span>
+            <span>Drop files or <em>browse</em></span>
+            <span class="upload-sub" id="upload-info">supported: wav mp3 flac m4a ogg · mp4 mkv webm…</span>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <label class="field">
+            <span class="label">Output (-o)</span>
+            <input type="text" id="output-path" value="output_dataset" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span class="label">Temp (--tmp)</span>
+            <input type="text" id="tmp-path" placeholder="optional · parent/.tmp" autocomplete="off" />
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Config</h2>
+          <span class="panel-hint">config.yaml</span>
+        </div>
+
+        <div class="toolbar">
+          <button type="button" class="btn btn-ghost" id="btn-load">Load</button>
+          <button type="button" class="btn btn-ghost" id="btn-save">Save</button>
+          <span class="config-status" id="config-status"></span>
+        </div>
+
+        <textarea id="config-yaml" class="code" spellcheck="false" wrap="off" aria-label="YAML config"></textarea>
+      </section>
+
+      <!-- Right: run + results -->
+      <section class="panel span-run">
+        <div class="panel-head">
+          <h2>Run</h2>
+          <span class="panel-hint" id="run-hint">pipeline</span>
+        </div>
+
+        <div class="run-row">
+          <button type="button" class="btn btn-primary" id="btn-run">
+            <span class="btn-label">Run pipeline</span>
+          </button>
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span id="progress-label">Ready</span>
+              <span id="progress-pct">0%</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="log-wrap">
+          <div class="log-head">
+            <span>Log</span>
+            <button type="button" class="btn-text" id="btn-clear-log">clear view</button>
+          </div>
+          <pre id="log" class="log" aria-live="polite"></pre>
+        </div>
+      </section>
+
+      <section class="panel span-results">
+        <div class="panel-head">
+          <h2>Results</h2>
+          <span class="panel-hint" id="results-count">0 samples</span>
+        </div>
+
+        <div class="preview-row">
+          <label class="field grow">
+            <span class="label">Preview sample</span>
+            <select id="wav-select" disabled>
+              <option value="">— no samples —</option>
+            </select>
+          </label>
+          <div class="player-wrap">
+            <span class="label">Playback</span>
+            <audio id="player" controls preload="none"></audio>
+            <p class="preview-text" id="preview-text">Select a sample to hear it with its transcript.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="meta-table">
+            <thead>
+              <tr>
+                <th>audio_file</th>
+                <th>text</th>
+                <th>duration</th>
+              </tr>
+            </thead>
+            <tbody id="meta-body">
+              <tr class="empty-row">
+                <td colspan="3">Run the pipeline to populate metadata.csv</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>CleanWave-ML · local only · no cloud</span>
+      <span class="footer-right">converter → isolator → denoise → VAD → enhance → whisper</span>
+    </footer>
+  </div>
+  <script src="/static/app.js?v=4"></script>
+</body>
+</html>
